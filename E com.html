@@ -1,0 +1,548 @@
+<!DOCTYPE html>
+<html class="light" lang="en">
+<head>
+  <meta charset="utf-8"/>
+  <meta content="width=device-width, initial-scale=1.0" name="viewport"/>
+  <title>ApexRetail | Pro Dashboard & Storefront</title>
+  
+  <link rel="preconnect" href="https://fonts.googleapis.com"/>
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin=""/>
+  <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700&family=JetBrains+Mono:wght@500;600&display=swap" rel="stylesheet"/>
+  <link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&display=swap" rel="stylesheet"/>
+  
+  <script src="https://cdn.tailwindcss.com?plugins=forms,aspect-ratio"></script>
+  <script id="tailwind-config">
+    tailwind.config = {
+      darkMode: "class",
+      theme: {
+        extend: {
+          fontFamily: {
+            sans: ["Plus Jakarta Sans", "sans-serif"],
+            mono: ["JetBrains Mono", "monospace"]
+          }
+        }
+      }
+    }
+  </script>
+  
+  <style>
+    .material-symbols-outlined { font-variation-settings: 'FILL' 0, 'wght' 400, 'GRAD' 0, 'opsz' 24; }
+    .step-view { display: none; animation: viewFadeIn 0.4s cubic-bezier(0.16, 1, 0.3, 1) forwards; }
+    .step-view.active { display: block; }
+    @keyframes viewFadeIn { from { opacity: 0; transform: translateY(8px); } to { opacity: 1; transform: translateY(0); } }
+    .scrollbar-hidden::-webkit-scrollbar { display: none; }
+    .scrollbar-hidden { -ms-overflow-style: none; scrollbar-width: none; }
+  </style>
+</head>
+<body class="bg-zinc-50 text-zinc-900 font-sans min-h-screen flex flex-col dark:bg-zinc-950 dark:text-zinc-50 transition-colors duration-200">
+
+  <div id="toastNotificationStack" class="fixed bottom-6 right-6 z-50 flex flex-col gap-3 pointer-events-none"></div>
+
+  <header class="sticky top-0 w-full z-40 bg-white/80 backdrop-blur-md border-b border-zinc-200/80 dark:bg-zinc-900/80 dark:border-zinc-800/80 transition-all">
+    <div class="max-w-7xl mx-auto px-4 sm:px-6 h-16 flex justify-between items-center">
+      
+      <div class="flex items-center gap-8">
+        <div onclick="navigateTo('catalogView')" class="flex items-center gap-2 cursor-pointer group">
+          <div class="w-9 h-9 bg-indigo-600 rounded-xl flex items-center justify-center text-white font-bold tracking-wider shadow-sm shadow-indigo-600/20 group-hover:bg-indigo-700 transition-all">Ω</div>
+          <span class="font-bold text-lg tracking-tight bg-gradient-to-r from-zinc-900 to-zinc-600 dark:from-white dark:to-zinc-400 bg-clip-text text-transparent">ApexRetail</span>
+        </div>
+        
+        <nav class="hidden md:flex items-center gap-1 text-xs font-semibold tracking-wide text-zinc-600 dark:text-zinc-400">
+          <button onclick="navigateTo('catalogView')" id="nav-catalogView" class="px-3 py-2 rounded-lg text-indigo-600 dark:text-indigo-400 bg-indigo-50 dark:bg-indigo-950/40 font-bold transition-all">Marketplace</button>
+          <button onclick="navigateTo('dashboardView')" id="nav-dashboardView" class="px-3 py-2 rounded-lg hover:bg-zinc-100 dark:hover:bg-zinc-800 transition-all">Analytics Dashboard</button>
+          <button onclick="navigateTo('cartView')" id="nav-cartView" class="px-3 py-2 rounded-lg hover:bg-zinc-100 dark:hover:bg-zinc-800 transition-all">Shopping Bag</button>
+        </nav>
+      </div>
+      
+      <div class="flex items-center gap-3">
+        <button onclick="toggleInterfaceThemeMode()" class="p-2 rounded-xl border border-zinc-200 dark:border-zinc-800 bg-white dark:bg-zinc-900 hover:bg-zinc-50 dark:hover:bg-zinc-800 text-zinc-500 dark:text-zinc-400 transition-all shadow-sm">
+          <span class="material-symbols-outlined text-xl block dark:hidden">dark_mode</span>
+          <span class="material-symbols-outlined text-xl hidden dark:block">light_mode</span>
+        </button>
+        
+        <button onclick="navigateTo('cartView')" class="relative p-2 rounded-xl border border-zinc-200 dark:border-zinc-800 bg-white dark:bg-zinc-900 hover:bg-zinc-50 dark:hover:bg-zinc-800 text-zinc-700 dark:text-zinc-300 transition-all shadow-sm flex items-center justify-center">
+          <span class="material-symbols-outlined text-xl">shopping_cart</span>
+          <span id="navInterfaceCartBadge" class="absolute -top-1.5 -right-1.5 h-5 min-w-[20px] px-1 bg-indigo-600 text-white text-[10px] font-bold rounded-full flex items-center justify-center border-2 border-white dark:border-zinc-900">0</span>
+        </button>
+
+        <div class="relative md:hidden">
+          <button onclick="toggleMobileNavDropdown()" class="p-2 rounded-xl border border-zinc-200 dark:border-zinc-800 bg-white dark:bg-zinc-900 hover:bg-zinc-50 dark:hover:bg-zinc-800 text-zinc-700 dark:text-zinc-300 transition-all shadow-sm">
+            <span class="material-symbols-outlined text-xl block">menu</span>
+          </button>
+          <div id="mobileNavMenuDropdown" class="hidden absolute right-0 mt-2 w-48 bg-white dark:bg-zinc-900 border border-zinc-200 dark:border-zinc-800 rounded-xl shadow-xl py-1 z-50">
+            <button onclick="navigateTo('catalogView'); toggleMobileNavDropdown();" class="w-full text-left px-4 py-2.5 text-xs font-semibold border-b dark:border-zinc-800 text-zinc-700 dark:text-zinc-300">Marketplace</button>
+            <button onclick="navigateTo('dashboardView'); toggleMobileNavDropdown();" class="w-full text-left px-4 py-2.5 text-xs font-semibold border-b dark:border-zinc-800 text-zinc-700 dark:text-zinc-300">Analytics Dashboard</button>
+            <button onclick="navigateTo('cartView'); toggleMobileNavDropdown();" class="w-full text-left px-4 py-2.5 text-xs font-semibold text-zinc-700 dark:text-zinc-300">Shopping Bag</button>
+          </div>
+        </div>
+      </div>
+    </div>
+  </header>
+
+  <main class="flex-grow max-w-7xl mx-auto w-full px-4 sm:px-6 py-8 relative">
+
+    <div id="catalogView" class="step-view active space-y-8">
+      
+      <div class="flex flex-col lg:flex-row justify-between items-start lg:items-center gap-4 bg-white dark:bg-zinc-900 p-6 rounded-2xl border border-zinc-200/80 dark:border-zinc-800/80 shadow-sm">
+        <div>
+          <h1 class="text-2xl font-bold tracking-tight text-zinc-900 dark:text-white">Curated Solutions Ecosystem</h1>
+          <p class="text-xs text-zinc-500 dark:text-zinc-400 mt-1">Deploy production-optimized infrastructure matrices configurations instantly.</p>
+        </div>
+        
+        <div class="flex flex-col sm:flex-row items-center gap-3 w-full lg:w-auto">
+          <div class="relative w-full sm:w-64">
+            <span class="material-symbols-outlined absolute left-3 top-1/2 -translate-y-1/2 text-sm text-zinc-400">search</span>
+            <input id="catalogSearchEngineInput" oninput="executeLiveCatalogQueryPipe()" type="text" placeholder="Search parameters..." class="w-full pl-9 pr-4 py-2 text-xs bg-zinc-50 dark:bg-zinc-950 border border-zinc-200 dark:border-zinc-800 rounded-xl focus:ring-1 focus:ring-indigo-500 focus:border-indigo-500 transition-all"/>
+          </div>
+          <select id="catalogSortEngineRule" onchange="executeLiveCatalogQueryPipe()" class="w-full sm:w-44 text-xs bg-zinc-50 dark:bg-zinc-950 border border-zinc-200 dark:border-zinc-800 rounded-xl py-2 focus:ring-1 focus:ring-indigo-500 focus:border-indigo-500 transition-all">
+            <option value="default">Standard Metrics Sort</option>
+            <option value="low-high">Price: Low to High</option>
+            <option value="high-low">Price: High to Low</option>
+          </select>
+        </div>
+      </div>
+
+      <div id="catalogTargetOutputGrid" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-6"></div>
+    </div>
+
+    <div id="dashboardView" class="step-view space-y-8">
+      <div>
+        <h1 class="text-2xl font-bold tracking-tight text-zinc-900 dark:text-white">Analytics Hub Engine</h1>
+        <p class="text-xs text-zinc-500 dark:text-zinc-400 mt-1">Real-time telemetry reports on store traffic, margins, and node transactions.</p>
+      </div>
+
+      <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
+        <div class="bg-white dark:bg-zinc-900 p-5 rounded-2xl border border-zinc-200/80 dark:border-zinc-800/80 shadow-sm flex items-center justify-between">
+          <div class="space-y-1">
+            <p class="text-[11px] font-bold text-zinc-400 uppercase tracking-wider">Gross Node Revenue</p>
+            <h3 class="text-2xl font-bold font-mono tracking-tight text-zinc-900 dark:text-white">$142.8K</h3>
+            <span class="text-[10px] text-emerald-600 dark:text-emerald-400 font-semibold flex items-center gap-0.5"><span class="material-symbols-outlined text-[12px] font-bold">trending_up</span> +12.4% MoM</span>
+          </div>
+          <div class="w-10 h-10 bg-indigo-50 dark:bg-indigo-950/40 rounded-xl flex items-center justify-center text-indigo-600 dark:text-indigo-400"><span class="material-symbols-outlined">payments</span></div>
+        </div>
+
+        <div class="bg-white dark:bg-zinc-900 p-5 rounded-2xl border border-zinc-200/80 dark:border-zinc-800/80 shadow-sm flex items-center justify-between">
+          <div class="space-y-1">
+            <p class="text-[11px] font-bold text-zinc-400 uppercase tracking-wider">Active Deployments</p>
+            <h3 class="text-2xl font-bold font-mono tracking-tight text-zinc-900 dark:text-white">1,842</h3>
+            <span class="text-[10px] text-emerald-600 dark:text-emerald-400 font-semibold flex items-center gap-0.5"><span class="material-symbols-outlined text-[12px] font-bold">trending_up</span> +8.2% today</span>
+          </div>
+          <div class="w-10 h-10 bg-emerald-50 dark:bg-emerald-950/40 rounded-xl flex items-center justify-center text-emerald-600 dark:text-emerald-400"><span class="material-symbols-outlined">bolt</span></div>
+        </div>
+
+        <div class="bg-white dark:bg-zinc-900 p-5 rounded-2xl border border-zinc-200/80 dark:border-zinc-800/80 shadow-sm flex items-center justify-between">
+          <div class="space-y-1">
+            <p class="text-[11px] font-bold text-zinc-400 uppercase tracking-wider">Checkout Conversion</p>
+            <h3 class="text-2xl font-bold font-mono tracking-tight text-zinc-900 dark:text-white">3.42%</h3>
+            <span class="text-[10px] text-rose-600 dark:text-rose-400 font-semibold flex items-center gap-0.5"><span class="material-symbols-outlined text-[12px] font-bold">trending_down</span> -0.15% margin</span>
+          </div>
+          <div class="w-10 h-10 bg-rose-50 dark:bg-rose-950/40 rounded-xl flex items-center justify-center text-rose-600 dark:text-rose-400"><span class="material-symbols-outlined">ads_click</span></div>
+        </div>
+
+        <div class="bg-white dark:bg-zinc-900 p-5 rounded-2xl border border-zinc-200/80 dark:border-zinc-800/80 shadow-sm flex items-center justify-between">
+          <div class="space-y-1">
+            <p class="text-[11px] font-bold text-zinc-400 uppercase tracking-wider">API Cache Latency</p>
+            <h3 class="text-2xl font-bold font-mono tracking-tight text-zinc-900 dark:text-white">14.2ms</h3>
+            <span class="text-[10px] text-emerald-600 dark:text-emerald-400 font-semibold flex items-center gap-0.5"><span class="material-symbols-outlined text-[12px] font-bold">check_circle</span> Stable optimal</span>
+          </div>
+          <div class="w-10 h-10 bg-amber-50 dark:bg-amber-950/40 rounded-xl flex items-center justify-center text-amber-600 dark:text-amber-400"><span class="material-symbols-outlined">network_ping</span></div>
+        </div>
+      </div>
+
+      <div class="grid grid-cols-1 lg:grid-cols-3 gap-6">
+        <div class="lg:col-span-2 bg-white dark:bg-zinc-900 rounded-2xl border border-zinc-200/80 dark:border-zinc-800/80 p-6 space-y-4 shadow-sm">
+          <div class="flex justify-between items-center">
+            <h3 class="text-xs font-bold uppercase tracking-wider text-zinc-900 dark:text-white">Recent Store System Ingress Logs</h3>
+            <span class="text-[10px] font-mono bg-zinc-100 dark:bg-zinc-800 px-2 py-1 rounded text-zinc-500">Live Socket Active</span>
+          </div>
+          <div class="overflow-x-auto scrollbar-hidden">
+            <table class="w-full text-left text-xs whitespace-nowrap">
+              <thead>
+                <tr class="text-zinc-400 border-b border-zinc-100 dark:border-zinc-800 font-medium">
+                  <th class="pb-3 font-semibold">User Reference</th>
+                  <th class="pb-3 font-semibold">Node Address</th>
+                  <th class="pb-3 font-semibold">Total Cost</th>
+                  <th class="pb-3 font-semibold">Network State</th>
+                </tr>
+              </thead>
+              <tbody class="divide-y divide-zinc-100 dark:divide-zinc-800/60 text-zinc-700 dark:text-zinc-300 font-medium">
+                <tr><td class="py-3.5">usr_alpha_92</td><td class="font-mono text-zinc-400">US-EAST-1</td><td>$299.00</td><td><span class="inline-flex items-center gap-1.5 px-2 py-0.5 bg-emerald-50 dark:bg-emerald-950/40 text-emerald-600 text-[10px] rounded-full font-bold">Success</span></td></tr>
+                <tr><td class="py-3.5">usr_beta_44</td><td class="font-mono text-zinc-400">EU-WEST-2</td><td>$1,245.00</td><td><span class="inline-flex items-center gap-1.5 px-2 py-0.5 bg-emerald-50 dark:bg-emerald-950/40 text-emerald-600 text-[10px] rounded-full font-bold">Success</span></td></tr>
+                <tr><td class="py-3.5">usr_theta_12</td><td class="font-mono text-zinc-400">AP-SOUTH-1</td><td>$89.00</td><td><span class="inline-flex items-center gap-1.5 px-2 py-0.5 bg-amber-50 dark:bg-amber-950/40 text-amber-600 text-[10px] rounded-full font-bold">Pending</span></td></tr>
+              </tbody>
+            </table>
+          </div>
+        </div>
+
+        <div class="bg-white dark:bg-zinc-900 rounded-2xl border border-zinc-200/80 dark:border-zinc-800/80 p-6 space-y-4 shadow-sm">
+          <h3 class="text-xs font-bold uppercase tracking-wider text-zinc-900 dark:text-white">Active Product Resource Shares</h3>
+          <div class="space-y-4 pt-2">
+            <div class="space-y-1.5">
+              <div class="flex justify-between text-xs font-medium"><span class="text-zinc-500">Infrastructure Blocks</span><span class="font-bold">48%</span></div>
+              <div class="w-full bg-zinc-100 dark:bg-zinc-800 h-2 rounded-full overflow-hidden"><div class="bg-indigo-600 h-full rounded-full" style="width: 48%"></div></div>
+            </div>
+            <div class="space-y-1.5">
+              <div class="flex justify-between text-xs font-medium"><span class="text-zinc-500">Developer Modules</span><span class="font-bold">32%</span></div>
+              <div class="w-full bg-zinc-100 dark:bg-zinc-800 h-2 rounded-full overflow-hidden"><div class="bg-emerald-500 h-full rounded-full" style="width: 32%"></div></div>
+            </div>
+            <div class="space-y-1.5">
+              <div class="flex justify-between text-xs font-medium"><span class="text-zinc-500">Data Clusters</span><span class="font-bold">20%</span></div>
+              <div class="w-full bg-zinc-100 dark:bg-zinc-800 h-2 rounded-full overflow-hidden"><div class="bg-amber-500 h-full rounded-full" style="width: 20%"></div></div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <div id="cartView" class="step-view max-w-5xl mx-auto w-full">
+      <div class="mb-6">
+        <h1 class="text-2xl font-bold tracking-tight text-zinc-900 dark:text-white">Shopping Bag Infrastructure</h1>
+        <p class="text-xs text-zinc-500 dark:text-zinc-400 mt-1">Review asset clusters currently cached inside live execution registers.</p>
+      </div>
+
+      <div class="grid grid-cols-1 lg:grid-cols-12 gap-8 items-start">
+        <div class="lg:col-span-7 space-y-4" id="runtimeCartEntriesTargetList"></div>
+
+        <div class="lg:col-span-5 space-y-4">
+          <div class="bg-white dark:bg-zinc-900 p-6 rounded-2xl border border-zinc-200/80 dark:border-zinc-800/80 shadow-sm space-y-4">
+            <h3 class="text-xs font-bold uppercase tracking-wider text-zinc-900 dark:text-white">Coupon Ledger Verification</h3>
+            <div class="flex gap-2">
+              <input id="cartVoucherCodeInputField" type="text" placeholder="Try PRO40" class="w-full px-3 py-2 text-xs rounded-xl bg-zinc-50 dark:bg-zinc-950 border border-zinc-200 dark:border-zinc-800 focus:ring-1 focus:ring-indigo-500 outline-none transition-all"/>
+              <button onclick="applyDynamicVoucherCodeSignature()" class="bg-zinc-900 text-white dark:bg-white dark:text-zinc-900 px-4 rounded-xl text-xs font-bold tracking-wide hover:opacity-90 transition-all">Verify</button>
+            </div>
+          </div>
+
+          <div class="bg-white dark:bg-zinc-900 p-6 rounded-2xl border border-zinc-200/80 dark:border-zinc-800/80 shadow-sm space-y-4">
+            <h3 class="text-xs font-bold uppercase tracking-wider text-zinc-900 dark:text-white">Ledger Accumulation Summary</h3>
+            <div class="space-y-3 text-xs border-b border-zinc-100 dark:border-zinc-800 pb-4 font-medium">
+              <div class="flex justify-between"><span class="text-zinc-500">Asset Cluster Subtotal</span><span id="summaryTotalSubtotal" class="text-zinc-900 dark:text-white font-bold">$0.00</span></div>
+              <div id="summaryTotalVoucherImpactRow" class="flex justify-between hidden text-emerald-600 dark:text-emerald-400"><span class="font-medium">Promo Rate Discount (-40%)</span><span id="summaryTotalVoucherDeduction" class="font-bold">-$0.00</span></div>
+              <div class="flex justify-between"><span class="text-zinc-500">Priority Logistics Pipeline</span><span class="text-emerald-600 dark:text-emerald-400 font-bold uppercase tracking-wider">COMPLIMENTARY</span></div>
+              <div class="flex justify-between pt-3 border-t dark:border-zinc-800 text-sm font-bold text-zinc-900 dark:text-white"><span>Aggregate Billing Value</span><span id="summaryTotalGrandInvoice" class="font-mono text-indigo-600 dark:text-indigo-400">$0.00</span></div>
+            </div>
+            <button onclick="executeFinalOrderLedgerSettlement(this)" class="w-full h-11 bg-indigo-600 hover:bg-indigo-700 text-white rounded-xl text-xs font-bold uppercase tracking-widest shadow-md shadow-indigo-600/10 transition-all flex items-center justify-center gap-2">
+              <span>Execute Order Ledger</span>
+              <span class="material-symbols-outlined text-sm font-bold">arrow_forward</span>
+            </button>
+          </div>
+        </div>
+      </div>
+    </div>
+
+  </main>
+
+  <div id="catalogQuickViewModal" class="fixed inset-0 z-50 flex items-center justify-center p-4 bg-zinc-950/60 backdrop-blur-xs hidden opacity-0 transition-opacity duration-300">
+    <div class="bg-white dark:bg-zinc-900 rounded-2xl max-w-lg w-full overflow-hidden border border-zinc-200 dark:border-zinc-800 shadow-2xl relative p-6 space-y-4 transform scale-95 transition-transform duration-300">
+      <button onclick="closeProductQuickViewModalWindow()" class="absolute top-4 right-4 text-zinc-400 hover:text-zinc-900 dark:hover:text-white transition-colors"><span class="material-symbols-outlined">close</span></button>
+      <div class="aspect-video w-full rounded-xl bg-zinc-50 dark:bg-zinc-800 overflow-hidden"><img id="modalProductImageElement" src="" class="w-full h-full object-cover" alt="Source Spec Capture"/></div>
+      <div>
+        <span id="modalProductTagElement" class="text-[10px] font-bold uppercase tracking-widest bg-zinc-100 dark:bg-zinc-800 px-2.5 py-1 rounded text-indigo-600 dark:text-indigo-400">Spec Node</span>
+        <h3 id="modalProductNameElement" class="text-lg font-bold text-zinc-900 dark:text-white mt-2">Node Asset Structure</h3>
+        <p id="modalProductDescriptionElement" class="text-xs text-zinc-500 dark:text-zinc-400 mt-2 leading-relaxed font-medium">Standard structural environment registry metadata profile configuration paths description logs asset.</p>
+      </div>
+      <div class="flex items-center justify-between pt-4 border-t border-zinc-100 dark:border-zinc-800">
+        <span id="modalProductPriceElement" class="font-mono font-bold text-lg text-zinc-900 dark:text-white">$0.00</span>
+        <button id="modalProductInlineActionBtn" class="bg-indigo-600 hover:bg-indigo-700 text-white text-xs font-bold uppercase tracking-wider px-5 py-2.5 rounded-xl shadow-sm transition-all">Allocate To Pool</button>
+      </div>
+    </div>
+  </div>
+
+  <footer class="bg-white dark:bg-zinc-900 border-t border-zinc-200/80 dark:border-zinc-800/80 py-8 transition-all mt-auto">
+    <div class="max-w-7xl mx-auto px-4 sm:px-6 text-center text-xs font-medium text-zinc-400 dark:text-zinc-500">
+      <p>© 2026 ApexRetail Analytics Grid Environment. Operating via globally verified validation clusters.</p>
+    </div>
+  </footer>
+
+  <script>
+    // HARDCODED COMPREHENSIVE HIGH-FIDELITY SOLUTION DATA ARRAY
+    const RUNTIME_PRODUCT_DATABASE_STORE = [
+      { id: 'apx_node_01', name: 'Quantum Core Compute Core', price: 899.00, tag: 'Compute Base', desc: 'Liquid-cooled processing stack hosting 32 core silicon blocks optimized for local LLM operations.', img: 'https://images.unsplash.com/photo-1523275335684-37898b6baf30?auto=format&fit=crop&w=600&q=80' },
+      { id: 'apx_node_02', name: 'Optic Core Audio Matrix', price: 245.00, tag: 'Studio Audio', desc: 'Precision high-impedance balanced headphones configured with high fidelity dynamic sound drivers.', img: 'https://images.unsplash.com/photo-1505740420928-5e560c06d30e?auto=format&fit=crop&w=600&q=80' },
+      { id: 'apx_node_03', name: 'Linear Mechanical Deck v4', price: 189.00, tag: 'Inputs Block', desc: 'Gasket-mounted physical entry layout using hot-swappable lubed switches in an aluminum frame.', img: 'https://images.unsplash.com/photo-1587829741301-dc798b83add3?auto=format&fit=crop&w=600&q=80' },
+      { id: 'apx_node_04', name: 'Apex Ultra Chronometer', price: 420.00, tag: 'Smart Sync', desc: 'OLED wearable platform reporting heart metrics, micro-sleep arrays, and tactical map vectors.', img: 'https://images.unsplash.com/photo-1542291026-7eec264c27ff?auto=format&fit=crop&w=600&q=80' },
+      { id: 'apx_node_05', name: 'Mesh Workspace Backpack', price: 135.00, tag: 'Tactical Gear', desc: 'Weatherproof high-capacity fabric build complete with modular grid locks and insulated compartments.', img: 'https://images.unsplash.com/photo-1553062407-98eeb64c6a62?auto=format&fit=crop&w=600&q=80' },
+      { id: 'apx_node_06', name: 'Merino Precision Workmat', price: 65.00, tag: 'Workspace', desc: 'Renewable natural anti-slip base texture ensuring optical tracking laser response parameters.', img: 'https://images.unsplash.com/photo-1632292224971-0d45778bd364?auto=format&fit=crop&w=600&q=80' },
+      { id: 'apx_node_07', name: 'Solid State Hyperdrive 2TB', price: 210.00, tag: 'Data Cluster', desc: 'PCIe Gen5 layout logic module generating reading pipelines speeds peaking towards 14GB/s tracking lines.', img: 'https://images.unsplash.com/photo-1562813733-b31f71025d54?auto=format&fit=crop&w=600&q=80' },
+      { id: 'apx_node_08', name: 'Aero Desk Power Hub', price: 95.00, tag: 'Energy Flow', desc: '140W multi-device charging block utilizing gallium nitride semiconductor infrastructure topologies.', img: 'https://images.unsplash.com/photo-1611532736597-de2d4265fba3?auto=format&fit=crop&w=600&q=80' }
+    ];
+
+    // APPLICATION CENTRAL CONTEXT MANAGEMENT LIFECYCLE
+    let userCartMemoryStateMap = { 'apx_node_01': 1, 'apx_node_03': 2 }; // Default mock data allocations
+    let codeVoucherAppliedFlagState = false;
+
+    // Platform Initialization Lifecycle Event Bootloader
+    window.addEventListener('DOMContentLoaded', () => {
+      renderEcomMarketplaceGrid(RUNTIME_PRODUCT_DATABASE_STORE);
+      executePipelineDataStateSyncCalculations();
+    });
+
+    // Core Presentation Component Mapping Rendering Logic Grid
+    function renderEcomMarketplaceGrid(targetProductsArraySource) {
+      const outputGridTargetDOM = document.getElementById('catalogTargetOutputGrid');
+      outputGridTargetDOM.innerHTML = '';
+      
+      if(targetProductsArraySource.length === 0) {
+        outputGridTargetDOM.innerHTML = `<div class="col-span-full text-center py-16 text-zinc-400 font-medium text-xs">No product definitions registry logs match input query fields.</div>`;
+        return;
+      }
+      
+      targetProductsArraySource.forEach(item => {
+        const itemCardNode = document.createElement('div');
+        itemCardNode.className = "group bg-white dark:bg-zinc-900 border border-zinc-200/80 dark:border-zinc-800/80 rounded-2xl overflow-hidden shadow-sm hover:shadow-md transition-all duration-300 flex flex-col justify-between";
+        itemCardNode.innerHTML = `
+          <div class="aspect-w-16 aspect-h-14 bg-zinc-50 dark:bg-zinc-800 relative overflow-hidden cursor-pointer" onclick="openProductQuickViewModalWindow('${item.id}')">
+            <img class="w-full h-full object-cover transition-transform duration-500 group-hover:scale-102" src="${item.img}" alt="${item.name}"/>
+            <span class="absolute top-3 left-3 text-[9px] font-bold uppercase tracking-wider bg-white/90 dark:bg-zinc-900/90 backdrop-blur-xs text-zinc-900 dark:text-white px-2.5 py-1 rounded-lg border dark:border-zinc-700">${item.tag}</span>
+          </div>
+          <div class="p-5 flex-grow flex flex-col justify-between gap-4">
+            <div class="space-y-1">
+              <h3 onclick="openProductQuickViewModalWindow('${item.id}')" class="font-bold text-sm text-zinc-900 dark:text-zinc-100 cursor-pointer hover:text-indigo-600 dark:hover:text-indigo-400 transition-colors">${item.name}</h3>
+              <p class="text-xs text-zinc-400 dark:text-zinc-500 line-clamp-2 font-medium">${item.desc}</p>
+            </div>
+            <div class="flex justify-between items-center pt-2">
+              <span class="font-mono font-bold text-base text-zinc-900 dark:text-white">$${item.price.toFixed(2)}</span>
+              <button onclick="allocateProductAssetToMemory('${item.id}')" class="bg-zinc-900 text-white dark:bg-white dark:text-zinc-900 px-3 py-2 rounded-xl text-xs font-bold uppercase tracking-wider hover:opacity-90 transition-all flex items-center gap-1.5 active:scale-95">
+                <span class="material-symbols-outlined text-sm font-bold">add</span> Allocate
+              </button>
+            </div>
+          </div>
+        `;
+        outputGridTargetDOM.appendChild(itemCardNode);
+      });
+    }
+
+    // Interactive Core Storage Cart Layout Reducer Loop
+    function renderShoppingBagLayoutInterface() {
+      const parentTargetDOMWrapper = document.getElementById('runtimeCartEntriesTargetList');
+      parentTargetDOMWrapper.innerHTML = '';
+      let targetActiveKeys = Object.keys(userCartMemoryStateMap);
+      
+      if(targetActiveKeys.length === 0) {
+        parentTargetDOMWrapper.innerHTML = `
+          <div class="text-center py-16 bg-white dark:bg-zinc-900 rounded-2xl border border-dashed border-zinc-200 dark:border-zinc-800">
+            <span class="material-symbols-outlined text-4xl text-zinc-300 dark:text-zinc-700 mb-2">production_quantity_limits</span>
+            <p class="text-xs text-zinc-400 dark:text-zinc-500 font-bold uppercase tracking-wider">Storage register variables contain 0 allocations</p>
+          </div>`;
+        return;
+      }
+      
+      targetActiveKeys.forEach(keyId => {
+        let lookupProduct = RUNTIME_PRODUCT_DATABASE_STORE.find(p => p.id === keyId);
+        if(!lookupProduct) return;
+        
+        let subRowBlock = document.createElement('div');
+        subRowBlock.className = "bg-white dark:bg-zinc-900 p-4 rounded-2xl border border-zinc-200/80 dark:border-zinc-800/80 flex flex-col sm:flex-row gap-4 items-start sm:items-center justify-between shadow-sm";
+        subRowBlock.innerHTML = `
+          <div class="flex items-center gap-4 w-full sm:w-auto">
+            <div class="w-14 h-14 bg-zinc-50 dark:bg-zinc-800 rounded-xl overflow-hidden border dark:border-zinc-700 flex-shrink-0">
+              <img class="w-full h-full object-cover" src="${lookupProduct.img}"/>
+            </div>
+            <div class="min-w-0 flex-grow">
+              <h4 class="text-xs font-bold text-zinc-900 dark:text-white truncate">${lookupProduct.name}</h4>
+              <p class="text-[10px] font-bold text-indigo-600 dark:text-indigo-400 uppercase tracking-widest mt-0.5">${lookupProduct.tag}</p>
+            </div>
+          </div>
+          
+          <div class="flex items-center justify-between sm:justify-end gap-6 w-full sm:w-auto border-t sm:border-t-0 pt-3 sm:pt-0 border-zinc-100 dark:border-zinc-800">
+            <div class="flex items-center bg-zinc-50 dark:bg-zinc-950 border border-zinc-200 dark:border-zinc-800 rounded-xl p-1">
+              <button onclick="adjustAllocationMetricStepModifier('${keyId}', -1)" class="w-6 h-6 flex items-center justify-center text-xs font-bold text-zinc-500 hover:bg-white dark:hover:bg-zinc-900 rounded-lg transition-all">-</button>
+              <span class="text-xs font-mono font-bold px-3 text-zinc-900 dark:text-white">${userCartMemoryStateMap[keyId]}</span>
+              <button onclick="adjustAllocationMetricStepModifier('${keyId}', 1)" class="w-6 h-6 flex items-center justify-center text-xs font-bold text-zinc-500 hover:bg-white dark:hover:bg-zinc-900 rounded-lg transition-all">+</button>
+            </div>
+            
+            <div class="text-right flex sm:flex-col items-center sm:items-end justify-between sm:justify-center gap-4 sm:gap-1">
+              <span class="font-mono font-bold text-xs text-zinc-900 dark:text-white">$${(lookupProduct.price * userCartMemoryStateMap[keyId]).toFixed(2)}</span>
+              <button onclick="purgeAllocatedStateKeyElement('${keyId}')" class="text-zinc-400 hover:text-rose-500 transition-colors flex items-center"><span class="material-symbols-outlined text-base">delete</span></button>
+            </div>
+          </div>
+        `;
+        parentTargetDOMWrapper.appendChild(subRowBlock);
+      });
+    }
+
+    // Dynamic Multi-Tier Ingress Calculations Mathematical Pipelines
+    function executePipelineDataStateSyncCalculations() {
+      let absoluteSubtotalAccumulated = 0;
+      let matrixVolumeCount = 0;
+      
+      Object.keys(userCartMemoryStateMap).forEach(id => {
+        let entity = RUNTIME_PRODUCT_DATABASE_STORE.find(p => p.id === id);
+        if(entity) {
+          absoluteSubtotalAccumulated += (entity.price * userCartMemoryStateMap[id]);
+          matrixVolumeCount += userCartMemoryStateMap[id];
+        }
+      });
+      
+      let systemMarkdownVoucherImpactVal = codeVoucherAppliedFlagState ? absoluteSubtotalAccumulated * 0.40 : 0;
+      let calculationGrandInvoiceTotalVal = absoluteSubtotalAccumulated - systemMarkdownVoucherImpactVal;
+      
+      document.getElementById('navInterfaceCartBadge').innerText = matrixVolumeCount;
+      document.getElementById('summaryTotalSubtotal').innerText = `$${absoluteSubtotalAccumulated.toFixed(2)}`;
+      document.getElementById('summaryTotalGrandInvoice').innerText = `$${calculationGrandInvoiceTotalVal.toFixed(2)}`;
+      
+      const impactRowDOM = document.getElementById('summaryTotalVoucherImpactRow');
+      if(codeVoucherAppliedFlagState) {
+        impactRowDOM.classList.remove('hidden');
+        document.getElementById('summaryTotalVoucherDeduction').innerText = `-$${systemMarkdownVoucherImpactVal.toFixed(2)}`;
+      } else {
+        impactRowDOM.classList.add('hidden');
+      }
+      
+      renderShoppingBagLayoutInterface();
+    }
+
+    // Dynamic Micro Ingestion Interceptors & Modifiers
+    function allocateProductAssetToMemory(idStringToken) {
+      userCartMemoryStateMap[idStringToken] = (userCartMemoryStateMap[idStringToken] || 0) + 1;
+      triggerUINotificationToastAlert("Item allocated inside processing memory arrays.");
+      executePipelineDataStateSyncCalculations();
+    }
+
+    function adjustAllocationMetricStepModifier(idKey, varianceStep) {
+      let finalSum = userCartMemoryStateMap[idKey] + varianceStep;
+      if(finalSum < 1) return;
+      userCartMemoryStateMap[idKey] = finalSum;
+      executePipelineDataStateSyncCalculations();
+    }
+
+    function purgeAllocatedStateKeyElement(idKey) {
+      delete userCartMemoryStateMap[idKey];
+      triggerUINotificationToastAlert("Asset item structure decoupled from stack memory.");
+      executePipelineDataStateSyncCalculations();
+    }
+
+    function applyDynamicVoucherCodeSignature() {
+      const rawInputBuffer = document.getElementById('cartVoucherCodeInputField').value.trim();
+      if(rawInputBuffer === "PRO40") {
+        if(codeVoucherAppliedFlagState) return;
+        codeVoucherAppliedFlagState = true;
+        triggerUINotificationToastAlert("Promo voucher ledger verification code verified. 40% Markdown loaded.");
+        executePipelineDataStateSyncCalculations();
+      } else {
+        triggerUINotificationToastAlert("Invalid security token parameters entered.");
+      }
+    }
+
+    // Live Product Filtration Matching Pipeline Execution Engine
+    function executeLiveCatalogQueryPipe() {
+      let rawQueryText = document.getElementById('catalogSearchEngineInput').value.toLowerCase().trim();
+      let selectedSortValueRule = document.getElementById('catalogSortEngineRule').value;
+      
+      let filteredMatrixOutputList = RUNTIME_PRODUCT_DATABASE_STORE.filter(item => {
+        return item.name.toLowerCase().includes(rawQueryText) || item.desc.toLowerCase().includes(rawQueryText);
+      });
+      
+      if(selectedSortValueRule === "low-high") {
+        filteredMatrixOutputList.sort((x, y) => x.price - y.price);
+      } else if (selectedSortValueRule === "high-low") {
+        filteredMatrixOutputList.sort((x, y) => y.price - x.price);
+      }
+      
+      renderEcomMarketplaceGrid(filteredMatrixOutputList);
+    }
+
+    // Modal Display Window Layer Event Controllers
+    function openProductQuickViewModalWindow(id) {
+      let productMeta = RUNTIME_PRODUCT_DATABASE_STORE.find(p => p.id === id);
+      if(!productMeta) return;
+      
+      document.getElementById('modalProductImageElement').src = productMeta.img;
+      document.getElementById('modalProductTagElement').innerText = productMeta.tag;
+      document.getElementById('modalProductNameElement').innerText = productMeta.name;
+      document.getElementById('modalProductDescriptionElement').innerText = productMeta.desc;
+      document.getElementById('modalProductPriceElement').innerText = `$${productMeta.price.toFixed(2)}`;
+      
+      document.getElementById('modalProductInlineActionBtn').onclick = () => {
+        allocateProductAssetToMemory(id);
+        closeProductQuickViewModalWindow();
+      };
+      
+      const modalBackdropFrameElement = document.getElementById('catalogQuickViewModal');
+      modalBackdropFrameElement.classList.remove('hidden');
+      setTimeout(() => {
+        modalBackdropFrameElement.classList.remove('opacity-0');
+        modalBackdropFrameElement.firstElementChild.classList.remove('scale-95');
+      }, 30);
+    }
+
+    function closeProductQuickViewModalWindow() {
+      const modalBackdropFrameElement = document.getElementById('catalogQuickViewModal');
+      modalBackdropFrameElement.classList.add('opacity-0');
+      modalBackdropFrameElement.firstElementChild.classList.add('scale-95');
+      setTimeout(() => modalBackdropFrameElement.classList.add('hidden'), 250);
+    }
+
+    // Router State Views Toggling Interceptor Layer Engine
+    function navigateTo(targetRouteDestinationId) {
+      const activeRunningViewDOMNode = document.querySelector('.step-view.active');
+      const plannedDestinationViewDOMNode = document.getElementById(targetRouteDestinationId);
+      
+      if(!plannedDestinationViewDOMNode || activeRunningViewDOMNode === plannedDestinationViewDOMNode) return;
+      
+      activeRunningViewDOMNode.classList.remove('active');
+      plannedDestinationViewDOMNode.classList.add('active');
+      
+      // Sync Navbar Styling States Fluidly
+      document.querySelectorAll('nav button').forEach(btn => {
+        btn.className = "px-3 py-2 rounded-lg hover:bg-zinc-100 dark:hover:bg-zinc-800 transition-all";
+      });
+      const contextActiveNavBtn = document.getElementById(`nav-${targetRouteDestinationId}`);
+      if(contextActiveNavBtn) {
+        contextActiveNavBtn.className = "px-3 py-2 rounded-lg text-indigo-600 dark:text-indigo-400 bg-indigo-50 dark:bg-indigo-950/40 font-bold transition-all";
+      }
+      
+      window.scrollTo({ top: 0, behavior: 'smooth' });
+    }
+
+    function toggleMobileNavDropdown() {
+      document.getElementById('mobileNavMenuDropdown').classList.toggle('hidden');
+    }
+
+    function executeFinalOrderLedgerSettlement(btnReferenceNode) {
+      if(Object.keys(userCartMemoryStateMap).length === 0) {
+        triggerUINotificationToastAlert("Error: Cannot authorize settlements over empty register arrays.");
+        return;
+      }
+      btnReferenceNode.innerText = 'Signing Cryptographic Blocks...';
+      btnReferenceNode.disabled = true;
+      btnReferenceNode.classList.add('opacity-50');
+      
+      setTimeout(() => {
+        btnReferenceNode.innerText = 'Ledger Settlement Executed!';
+        btnReferenceNode.className = "w-full h-11 bg-emerald-600 text-white text-xs font-bold uppercase tracking-widest rounded-xl flex items-center justify-center pointer-events-none";
+        triggerUINotificationToastAlert("Order ledger metrics successfully written into verification database nodes!");
+        userCartMemoryStateMap = {};
+        executePipelineDataStateSyncCalculations();
+      }, 1800);
+    }
+
+    // Real-Time Interface Component Notifications Trigger
+    function triggerUINotificationToastAlert(notificationBodyText) {
+      const parentStackContainer = document.getElementById('toastNotificationStack');
+      const elementToastBlockNode = document.createElement('div');
+      elementToastBlockNode.className = "bg-zinc-900/95 dark:bg-white text-white dark:text-zinc-950 text-xs font-semibold px-4 py-3.5 rounded-xl shadow-xl flex items-center gap-2.5 translate-y-4 opacity-0 transition-all duration-300 pointer-events-auto border border-zinc-800 dark:border-zinc-200";
+      elementToastBlockNode.innerHTML = `<span class="material-symbols-outlined text-emerald-400 dark:text-emerald-600 text-base font-bold">verified</span><span>${notificationBodyText}</span>`;
+      
+      parentStackContainer.appendChild(elementToastBlockNode);
+      setTimeout(() => elementToastBlockNode.classList.remove('translate-y-4', 'opacity-0'), 20);
+      
+      setTimeout(() => {
+        elementToastBlockNode.classList.add('opacity-0', '-translate-y-2');
+        setTimeout(() => elementToastBlockNode.remove(), 350);
+      }, 3500);
+    }
+
+    // Dynamic Theme Controller Matrix Toggles Layer
+    function toggleInterfaceThemeMode() {
+      const rootHtmlElement = document.documentElement;
+      if(rootHtmlElement.classList.contains('dark')) {
+        rootHtmlElement.classList.remove('dark');
+        triggerUINotificationToastAlert("UI Interface set to Enterprise Light Layout Matrix Mode.");
+      } else {
+        rootHtmlElement.classList.add('dark');
+        triggerUINotificationToastAlert("UI Interface configured to Premium Dark Grid Topology Mode.");
+      }
+    }
+  </script>
+</body>
+</html>
